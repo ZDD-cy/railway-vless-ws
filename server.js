@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const http = require('http');
 const net = require('net');
 const dgram = require('dgram');
@@ -9,14 +11,26 @@ const PORT = Number(process.env.PORT) || 8080;
 const UUID = process.env.VLESS_UUID || '1207a9f6-53f1-4a7c-ae47-437c0881e23c';
 const UUID_HEX = UUID.replace(/-/g, '').toLowerCase();
 
-// 订阅节点列表；每个服务复用同一份代码，通过环境变量或列表区分。
-const NODES = [
-  {
-    name: '待部署节点',
-    host: process.env.SUB_HOST || 'pending.up.railway.app',
-    port: 443,
-  },
-];
+// 节点域名/端口/备注只从配置或环境变量读取，换托管平台无需改业务代码。
+// 支持 NODE_US_HOST / NODE_US_PORT / NODE_US_NAME 与 NODE_SG_HOST / NODE_SG_PORT / NODE_SG_NAME 覆盖。
+let nodeConfig = { us: {}, sg: {} };
+try {
+  nodeConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'nodes.json'), 'utf8'));
+} catch (_) {
+  // 允许完全通过环境变量提供节点配置
+}
+
+function nodeFrom(key) {
+  const cfg = nodeConfig[key] || {};
+  const prefix = 'NODE_' + key.toUpperCase() + '_';
+  return {
+    host: process.env[prefix + 'HOST'] || cfg.host || 'REPLACE_' + key.toUpperCase() + '_DOMAIN',
+    port: Number(process.env[prefix + 'PORT'] || cfg.port || 443),
+    name: process.env[prefix + 'NAME'] || cfg.name || (key === 'us' ? '美国加利福尼亚机房' : '新加坡机房'),
+  };
+}
+
+const NODES = [nodeFrom('us'), nodeFrom('sg')];
 
 function vlessLink(node) {
   const host = node.host;

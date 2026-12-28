@@ -1,0 +1,12 @@
+{
+  "us": {
+    "host": "REPLACE_US_DOMAIN",
+    "port": 443,
+    "name": "美国加利福尼亚机房"
+  },
+  "sg": {
+    "host": "REPLACE_SG_DOMAIN",
+    "port": 443,
+    "name": "新加坡机房"
+  }
+}
